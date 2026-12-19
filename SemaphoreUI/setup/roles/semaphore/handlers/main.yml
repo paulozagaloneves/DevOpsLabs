@@ -1,0 +1,11 @@
+---
+- name: Restart Semaphore
+  ansible.builtin.systemd_service:
+    name: semaphore
+    state: restarted
+    daemon_reload: true
+
+- name: Reload nftables
+  ansible.builtin.systemd_service:
+    name: nftables
+    state: reloaded

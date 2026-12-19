@@ -1,0 +1,962 @@
+{
+  "apiVersion": "dashboard.grafana.app/v2",
+  "kind": "Dashboard",
+  "metadata": {
+    "name": "homelab-temps-host",
+    "namespace": "default",
+    "uid": "6d01ca29-6619-4ca2-82d4-f622ddd63c7d",
+    "resourceVersion": "1796663836527000",
+    "generation": 7,
+    "creationTimestamp": "2026-12-01T09:24:32Z",
+    "labels": {
+      "grafana.app/deprecatedInternalID": "1996305907585024"
+    },
+    "annotations": {
+      "grafana.app/createdBy": "user:eg5y2a7j27h1ce",
+      "grafana.app/saved-from-ui": "Grafana v13.3.2 (bd75498687)",
+      "grafana.app/updatedBy": "user:eg5y2a7j27h1ce",
+      "grafana.app/updatedTimestamp": "2026-12-07T17:17:16Z"
+    }
+  },
+  "spec": {
+    "annotations": [
+      {
+        "kind": "AnnotationQuery",
+        "spec": {
+          "query": {
+            "kind": "DataQuery",
+            "group": "grafana",
+            "version": "v0",
+            "datasource": {
+              "name": "-- Grafana --"
+            },
+            "spec": {}
+          },
+          "enable": true,
+          "hide": true,
+          "iconColor": "rgba(0, 211, 255, 1)",
+          "name": "Annotations & Alerts",
+          "builtIn": true
+        }
+      }
+    ],
+    "cursorSync": "Off",
+    "editable": true,
+    "elements": {
+      "panel-1": {
+        "kind": "Panel",
+        "spec": {
+          "id": 1,
+          "title": "Relatório de temperaturas com intervalos de referência — $host",
+          "description": "",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(label_replace(label_replace(max(((node_hwmon_temp_celsius{host=\"$host\"} * on(instance, chip, sensor) group_left node_hwmon_sensor_label{host=\"$host\", label=~\"Tctl|Package id 0\"}) * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"k10temp|coretemp\"})), \"componente\", \"Processador (CPU)\", \"\", \"\"), \"intervalo\", \"30°C a 79°C\", \"\", \"\"), \"ordem\", \"1\", \"\", \"\")\n or label_replace(label_replace(label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"cpu_thermal\"})), \"componente\", \"Processador (SoC)\", \"\", \"\"), \"intervalo\", \"30°C a 70°C\", \"\", \"\"), \"ordem\", \"1.1\", \"\", \"\")\n or label_replace(label_replace(label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"rp1_adc\"})), \"componente\", \"Chip I/O (RP1)\", \"\", \"\"), \"intervalo\", \"40°C a 75°C\", \"\", \"\"), \"ordem\", \"1.5\", \"\", \"\")\n or label_replace(label_replace(label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"acpitz\"})), \"componente\", \"Placa-mãe (ACPI)\", \"\", \"\"), \"intervalo\", \"30°C a 60°C\", \"\", \"\"), \"ordem\", \"2\", \"\", \"\")\n or label_replace(label_replace(label_replace(max(((node_hwmon_temp_celsius{host=\"$host\"} * on(instance, chip, sensor) group_left node_hwmon_sensor_label{host=\"$host\", label=~\"edge\"}) * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"amdgpu\"})), \"componente\", \"Placa Gráfica (GPU)\", \"\", \"\"), \"intervalo\", \"35°C a 75°C\", \"\", \"\"), \"ordem\", \"3\", \"\", \"\")\n or label_replace(label_replace(max by (componente) (label_replace(max by (chip) (((node_hwmon_temp_celsius{host=\"$host\"} * on(instance, chip, sensor) group_left node_hwmon_sensor_label{host=\"$host\", label=~\"Composite\"}) * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"nvme\"})), \"componente\", \"Disco NVMe $1 (Controlador)\", \"chip\", \"nvme_nvme(.+)\")), \"intervalo\", \"30°C a 65°C\", \"\", \"\"), \"ordem\", \"4\", \"\", \"\")\n or label_replace(label_replace(max by (componente) (label_replace(max by (chip) (((node_hwmon_temp_celsius{host=\"$host\"} * on(instance, chip, sensor) group_left node_hwmon_sensor_label{host=\"$host\", label=~\"Sensor 2\"}) * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"nvme\"})), \"componente\", \"Disco NVMe $1 (Módulos Flash)\", \"chip\", \"nvme_nvme(.+)\")), \"intervalo\", \"35°C a 60°C\", \"\", \"\"), \"ordem\", \"5\", \"\", \"\")\n or label_replace(label_replace(label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\", chip=~\".*50\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"spd5118\"})), \"componente\", \"Memória RAM (Módulo 1)\", \"\", \"\"), \"intervalo\", \"30°C a 50°C\", \"\", \"\"), \"ordem\", \"6\", \"\", \"\")\n or label_replace(label_replace(label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\", chip=~\".*51\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"spd5118\"})), \"componente\", \"Memória RAM (Módulo 2)\", \"\", \"\"), \"intervalo\", \"30°C a 50°C\", \"\", \"\"), \"ordem\", \"7\", \"\", \"\")\n or label_replace(label_replace(label_replace(max((node_hwmon_temp_celsius{host=\"$host\"} * on(instance, chip, sensor) group_left node_hwmon_sensor_label{host=\"$host\", label=~\"PHY Temperature\"})), \"componente\", \"Rede Ethernet (Cabo)\", \"\", \"\"), \"intervalo\", \"35°C a 55°C\", \"\", \"\"), \"ordem\", \"8\", \"\", \"\")\n or label_replace(label_replace(label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"iwlwifi.*\"})), \"componente\", \"Rede Wi-Fi (Intel)\", \"\", \"\"), \"intervalo\", \"30°C a 55°C\", \"\", \"\"), \"ordem\", \"9\", \"\", \"\")",
+                        "format": "table",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(label_replace(((label_replace(max(((node_hwmon_temp_celsius{host=\"$host\"} * on(instance, chip, sensor) group_left node_hwmon_sensor_label{host=\"$host\", label=~\"Tctl|Package id 0\"}) * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"k10temp|coretemp\"})), \"componente\", \"Processador (CPU)\", \"\", \"\") >= bool 80) + (label_replace(max(((node_hwmon_temp_celsius{host=\"$host\"} * on(instance, chip, sensor) group_left node_hwmon_sensor_label{host=\"$host\", label=~\"Tctl|Package id 0\"}) * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"k10temp|coretemp\"})), \"componente\", \"Processador (CPU)\", \"\", \"\") >= bool 90)), \"intervalo\", \"30°C a 79°C\", \"\", \"\"), \"ordem\", \"1\", \"\", \"\")\n or label_replace(label_replace(((label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"cpu_thermal\"})), \"componente\", \"Processador (SoC)\", \"\", \"\") >= bool 70) + (label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"cpu_thermal\"})), \"componente\", \"Processador (SoC)\", \"\", \"\") >= bool 80)), \"intervalo\", \"30°C a 70°C\", \"\", \"\"), \"ordem\", \"1.1\", \"\", \"\")\n or label_replace(label_replace(((label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"rp1_adc\"})), \"componente\", \"Chip I/O (RP1)\", \"\", \"\") >= bool 75) + (label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"rp1_adc\"})), \"componente\", \"Chip I/O (RP1)\", \"\", \"\") >= bool 85)), \"intervalo\", \"40°C a 75°C\", \"\", \"\"), \"ordem\", \"1.5\", \"\", \"\")\n or label_replace(label_replace(((label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"acpitz\"})), \"componente\", \"Placa-mãe (ACPI)\", \"\", \"\") >= bool 60) + (label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"acpitz\"})), \"componente\", \"Placa-mãe (ACPI)\", \"\", \"\") >= bool 75)), \"intervalo\", \"30°C a 60°C\", \"\", \"\"), \"ordem\", \"2\", \"\", \"\")\n or label_replace(label_replace(((label_replace(max(((node_hwmon_temp_celsius{host=\"$host\"} * on(instance, chip, sensor) group_left node_hwmon_sensor_label{host=\"$host\", label=~\"edge\"}) * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"amdgpu\"})), \"componente\", \"Placa Gráfica (GPU)\", \"\", \"\") >= bool 75) + (label_replace(max(((node_hwmon_temp_celsius{host=\"$host\"} * on(instance, chip, sensor) group_left node_hwmon_sensor_label{host=\"$host\", label=~\"edge\"}) * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"amdgpu\"})), \"componente\", \"Placa Gráfica (GPU)\", \"\", \"\") >= bool 90)), \"intervalo\", \"35°C a 75°C\", \"\", \"\"), \"ordem\", \"3\", \"\", \"\")\n or label_replace(label_replace(((max by (componente) (label_replace(max by (chip) (((node_hwmon_temp_celsius{host=\"$host\"} * on(instance, chip, sensor) group_left node_hwmon_sensor_label{host=\"$host\", label=~\"Composite\"}) * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"nvme\"})), \"componente\", \"Disco NVMe $1 (Controlador)\", \"chip\", \"nvme_nvme(.+)\")) >= bool 65) + (max by (componente) (label_replace(max by (chip) (((node_hwmon_temp_celsius{host=\"$host\"} * on(instance, chip, sensor) group_left node_hwmon_sensor_label{host=\"$host\", label=~\"Composite\"}) * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"nvme\"})), \"componente\", \"Disco NVMe $1 (Controlador)\", \"chip\", \"nvme_nvme(.+)\")) >= bool 80)), \"intervalo\", \"30°C a 65°C\", \"\", \"\"), \"ordem\", \"4\", \"\", \"\")\n or label_replace(label_replace(((max by (componente) (label_replace(max by (chip) (((node_hwmon_temp_celsius{host=\"$host\"} * on(instance, chip, sensor) group_left node_hwmon_sensor_label{host=\"$host\", label=~\"Sensor 2\"}) * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"nvme\"})), \"componente\", \"Disco NVMe $1 (Módulos Flash)\", \"chip\", \"nvme_nvme(.+)\")) >= bool 60) + (max by (componente) (label_replace(max by (chip) (((node_hwmon_temp_celsius{host=\"$host\"} * on(instance, chip, sensor) group_left node_hwmon_sensor_label{host=\"$host\", label=~\"Sensor 2\"}) * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"nvme\"})), \"componente\", \"Disco NVMe $1 (Módulos Flash)\", \"chip\", \"nvme_nvme(.+)\")) >= bool 70)), \"intervalo\", \"35°C a 60°C\", \"\", \"\"), \"ordem\", \"5\", \"\", \"\")\n or label_replace(label_replace(((label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\", chip=~\".*50\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"spd5118\"})), \"componente\", \"Memória RAM (Módulo 1)\", \"\", \"\") >= bool 50) + (label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\", chip=~\".*50\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"spd5118\"})), \"componente\", \"Memória RAM (Módulo 1)\", \"\", \"\") >= bool 70)), \"intervalo\", \"30°C a 50°C\", \"\", \"\"), \"ordem\", \"6\", \"\", \"\")\n or label_replace(label_replace(((label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\", chip=~\".*51\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"spd5118\"})), \"componente\", \"Memória RAM (Módulo 2)\", \"\", \"\") >= bool 50) + (label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\", chip=~\".*51\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"spd5118\"})), \"componente\", \"Memória RAM (Módulo 2)\", \"\", \"\") >= bool 70)), \"intervalo\", \"30°C a 50°C\", \"\", \"\"), \"ordem\", \"7\", \"\", \"\")\n or label_replace(label_replace(((label_replace(max((node_hwmon_temp_celsius{host=\"$host\"} * on(instance, chip, sensor) group_left node_hwmon_sensor_label{host=\"$host\", label=~\"PHY Temperature\"})), \"componente\", \"Rede Ethernet (Cabo)\", \"\", \"\") >= bool 55) + (label_replace(max((node_hwmon_temp_celsius{host=\"$host\"} * on(instance, chip, sensor) group_left node_hwmon_sensor_label{host=\"$host\", label=~\"PHY Temperature\"})), \"componente\", \"Rede Ethernet (Cabo)\", \"\", \"\") >= bool 75)), \"intervalo\", \"35°C a 55°C\", \"\", \"\"), \"ordem\", \"8\", \"\", \"\")\n or label_replace(label_replace(((label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"iwlwifi.*\"})), \"componente\", \"Rede Wi-Fi (Intel)\", \"\", \"\") >= bool 55) + (label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"iwlwifi.*\"})), \"componente\", \"Rede Wi-Fi (Intel)\", \"\", \"\") >= bool 75)), \"intervalo\", \"30°C a 55°C\", \"\", \"\"), \"ordem\", \"9\", \"\", \"\")",
+                        "format": "table",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "merge",
+                  "spec": {
+                    "options": {}
+                  }
+                },
+                {
+                  "kind": "Transformation",
+                  "group": "convertFieldType",
+                  "spec": {
+                    "options": {
+                      "conversions": [
+                        {
+                          "destinationType": "number",
+                          "targetField": "ordem"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "kind": "Transformation",
+                  "group": "sortBy",
+                  "spec": {
+                    "options": {
+                      "sort": [
+                        {
+                          "desc": false,
+                          "field": "ordem"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "kind": "Transformation",
+                  "group": "organize",
+                  "spec": {
+                    "options": {
+                      "excludeByName": {
+                        "Time": true,
+                        "ordem": true
+                      },
+                      "indexByName": {
+                        "Value #A": 1,
+                        "Value #B": 2,
+                        "componente": 0,
+                        "intervalo": 3
+                      },
+                      "renameByName": {
+                        "Value #A": "Temp. Atual",
+                        "Value #B": "Estado",
+                        "componente": "Componente",
+                        "intervalo": "Intervalo Normal"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "table",
+            "version": "13.3.2",
+            "spec": {
+              "options": {
+                "cellHeight": "sm",
+                "showHeader": true,
+                "zebraStriping": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "custom": {
+                    "align": "left",
+                    "cellOptions": {
+                      "type": "auto"
+                    },
+                    "footer": {
+                      "reducers": []
+                    },
+                    "inspect": false
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Temp. Atual"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "celsius"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Estado"
+                    },
+                    "properties": [
+                      {
+                        "id": "mappings",
+                        "value": [
+                          {
+                            "type": "value",
+                            "options": {
+                              "0": {
+                                "text": "[OK]",
+                                "color": "green",
+                                "index": 0
+                              },
+                              "1": {
+                                "text": "[AVISO]",
+                                "color": "#EAB839",
+                                "index": 1
+                              },
+                              "2": {
+                                "text": "[CRÍTICO]",
+                                "color": "red",
+                                "index": 2
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "type": "color-text"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Intervalo Normal"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "#8e8e8e",
+                          "mode": "fixed"
+                        }
+                      },
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "type": "color-text"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Componente"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.width",
+                        "value": 320
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-2": {
+        "kind": "Panel",
+        "spec": {
+          "id": 2,
+          "title": "Temperatura atual por componente",
+          "description": "",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(label_replace(label_replace(max(((node_hwmon_temp_celsius{host=\"$host\"} * on(instance, chip, sensor) group_left node_hwmon_sensor_label{host=\"$host\", label=~\"Tctl|Package id 0\"}) * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"k10temp|coretemp\"})), \"componente\", \"Processador (CPU)\", \"\", \"\"), \"intervalo\", \"30°C a 79°C\", \"\", \"\"), \"ordem\", \"1\", \"\", \"\")\n or label_replace(label_replace(label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"cpu_thermal\"})), \"componente\", \"Processador (SoC)\", \"\", \"\"), \"intervalo\", \"30°C a 70°C\", \"\", \"\"), \"ordem\", \"1.1\", \"\", \"\")\n or label_replace(label_replace(label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"rp1_adc\"})), \"componente\", \"Chip I/O (RP1)\", \"\", \"\"), \"intervalo\", \"40°C a 75°C\", \"\", \"\"), \"ordem\", \"1.5\", \"\", \"\")\n or label_replace(label_replace(label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"acpitz\"})), \"componente\", \"Placa-mãe (ACPI)\", \"\", \"\"), \"intervalo\", \"30°C a 60°C\", \"\", \"\"), \"ordem\", \"2\", \"\", \"\")\n or label_replace(label_replace(label_replace(max(((node_hwmon_temp_celsius{host=\"$host\"} * on(instance, chip, sensor) group_left node_hwmon_sensor_label{host=\"$host\", label=~\"edge\"}) * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"amdgpu\"})), \"componente\", \"Placa Gráfica (GPU)\", \"\", \"\"), \"intervalo\", \"35°C a 75°C\", \"\", \"\"), \"ordem\", \"3\", \"\", \"\")\n or label_replace(label_replace(max by (componente) (label_replace(max by (chip) (((node_hwmon_temp_celsius{host=\"$host\"} * on(instance, chip, sensor) group_left node_hwmon_sensor_label{host=\"$host\", label=~\"Composite\"}) * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"nvme\"})), \"componente\", \"Disco NVMe $1 (Controlador)\", \"chip\", \"nvme_nvme(.+)\")), \"intervalo\", \"30°C a 65°C\", \"\", \"\"), \"ordem\", \"4\", \"\", \"\")\n or label_replace(label_replace(max by (componente) (label_replace(max by (chip) (((node_hwmon_temp_celsius{host=\"$host\"} * on(instance, chip, sensor) group_left node_hwmon_sensor_label{host=\"$host\", label=~\"Sensor 2\"}) * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"nvme\"})), \"componente\", \"Disco NVMe $1 (Módulos Flash)\", \"chip\", \"nvme_nvme(.+)\")), \"intervalo\", \"35°C a 60°C\", \"\", \"\"), \"ordem\", \"5\", \"\", \"\")\n or label_replace(label_replace(label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\", chip=~\".*50\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"spd5118\"})), \"componente\", \"Memória RAM (Módulo 1)\", \"\", \"\"), \"intervalo\", \"30°C a 50°C\", \"\", \"\"), \"ordem\", \"6\", \"\", \"\")\n or label_replace(label_replace(label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\", chip=~\".*51\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"spd5118\"})), \"componente\", \"Memória RAM (Módulo 2)\", \"\", \"\"), \"intervalo\", \"30°C a 50°C\", \"\", \"\"), \"ordem\", \"7\", \"\", \"\")\n or label_replace(label_replace(label_replace(max((node_hwmon_temp_celsius{host=\"$host\"} * on(instance, chip, sensor) group_left node_hwmon_sensor_label{host=\"$host\", label=~\"PHY Temperature\"})), \"componente\", \"Rede Ethernet (Cabo)\", \"\", \"\"), \"intervalo\", \"35°C a 55°C\", \"\", \"\"), \"ordem\", \"8\", \"\", \"\")\n or label_replace(label_replace(label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"iwlwifi.*\"})), \"componente\", \"Rede Wi-Fi (Intel)\", \"\", \"\"), \"intervalo\", \"30°C a 55°C\", \"\", \"\"), \"ordem\", \"9\", \"\", \"\")",
+                        "format": "time_series",
+                        "instant": true,
+                        "legendFormat": "{{componente}}",
+                        "range": false
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.3.2",
+            "spec": {
+              "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "value_and_name",
+                "wideLayout": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "displayName": "${__field.labels.componente}",
+                  "unit": "celsius",
+                  "decimals": 1,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "green",
+                        "value": null
+                      },
+                      {
+                        "color": "#EAB839",
+                        "value": 70
+                      },
+                      {
+                        "color": "red",
+                        "value": 85
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "thresholds"
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Processador (CPU)"
+                    },
+                    "properties": [
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green",
+                              "value": null
+                            },
+                            {
+                              "color": "#EAB839",
+                              "value": 80
+                            },
+                            {
+                              "color": "red",
+                              "value": 90
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Processador (SoC)"
+                    },
+                    "properties": [
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green",
+                              "value": null
+                            },
+                            {
+                              "color": "#EAB839",
+                              "value": 70
+                            },
+                            {
+                              "color": "red",
+                              "value": 80
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Chip I/O (RP1)"
+                    },
+                    "properties": [
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green",
+                              "value": null
+                            },
+                            {
+                              "color": "#EAB839",
+                              "value": 75
+                            },
+                            {
+                              "color": "red",
+                              "value": 85
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Placa-mãe (ACPI)"
+                    },
+                    "properties": [
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green",
+                              "value": null
+                            },
+                            {
+                              "color": "#EAB839",
+                              "value": 60
+                            },
+                            {
+                              "color": "red",
+                              "value": 75
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Placa Gráfica (GPU)"
+                    },
+                    "properties": [
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green",
+                              "value": null
+                            },
+                            {
+                              "color": "#EAB839",
+                              "value": 75
+                            },
+                            {
+                              "color": "red",
+                              "value": 90
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "^Disco NVMe .+ \\(Controlador\\)$"
+                    },
+                    "properties": [
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green",
+                              "value": null
+                            },
+                            {
+                              "color": "#EAB839",
+                              "value": 65
+                            },
+                            {
+                              "color": "red",
+                              "value": 80
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "^Disco NVMe .+ \\(Módulos Flash\\)$"
+                    },
+                    "properties": [
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green",
+                              "value": null
+                            },
+                            {
+                              "color": "#EAB839",
+                              "value": 60
+                            },
+                            {
+                              "color": "red",
+                              "value": 70
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Memória RAM (Módulo 1)"
+                    },
+                    "properties": [
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green",
+                              "value": null
+                            },
+                            {
+                              "color": "#EAB839",
+                              "value": 50
+                            },
+                            {
+                              "color": "red",
+                              "value": 70
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Memória RAM (Módulo 2)"
+                    },
+                    "properties": [
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green",
+                              "value": null
+                            },
+                            {
+                              "color": "#EAB839",
+                              "value": 50
+                            },
+                            {
+                              "color": "red",
+                              "value": 70
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Rede Ethernet (Cabo)"
+                    },
+                    "properties": [
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green",
+                              "value": null
+                            },
+                            {
+                              "color": "#EAB839",
+                              "value": 55
+                            },
+                            {
+                              "color": "red",
+                              "value": 75
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Rede Wi-Fi (Intel)"
+                    },
+                    "properties": [
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green",
+                              "value": null
+                            },
+                            {
+                              "color": "#EAB839",
+                              "value": 55
+                            },
+                            {
+                              "color": "red",
+                              "value": 75
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-3": {
+        "kind": "Panel",
+        "spec": {
+          "id": 3,
+          "title": "Histórico de temperaturas",
+          "description": "",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(label_replace(label_replace(max(((node_hwmon_temp_celsius{host=\"$host\"} * on(instance, chip, sensor) group_left node_hwmon_sensor_label{host=\"$host\", label=~\"Tctl|Package id 0\"}) * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"k10temp|coretemp\"})), \"componente\", \"Processador (CPU)\", \"\", \"\"), \"intervalo\", \"30°C a 79°C\", \"\", \"\"), \"ordem\", \"1\", \"\", \"\")\n or label_replace(label_replace(label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"cpu_thermal\"})), \"componente\", \"Processador (SoC)\", \"\", \"\"), \"intervalo\", \"30°C a 70°C\", \"\", \"\"), \"ordem\", \"1.1\", \"\", \"\")\n or label_replace(label_replace(label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"rp1_adc\"})), \"componente\", \"Chip I/O (RP1)\", \"\", \"\"), \"intervalo\", \"40°C a 75°C\", \"\", \"\"), \"ordem\", \"1.5\", \"\", \"\")\n or label_replace(label_replace(label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"acpitz\"})), \"componente\", \"Placa-mãe (ACPI)\", \"\", \"\"), \"intervalo\", \"30°C a 60°C\", \"\", \"\"), \"ordem\", \"2\", \"\", \"\")\n or label_replace(label_replace(label_replace(max(((node_hwmon_temp_celsius{host=\"$host\"} * on(instance, chip, sensor) group_left node_hwmon_sensor_label{host=\"$host\", label=~\"edge\"}) * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"amdgpu\"})), \"componente\", \"Placa Gráfica (GPU)\", \"\", \"\"), \"intervalo\", \"35°C a 75°C\", \"\", \"\"), \"ordem\", \"3\", \"\", \"\")\n or label_replace(label_replace(max by (componente) (label_replace(max by (chip) (((node_hwmon_temp_celsius{host=\"$host\"} * on(instance, chip, sensor) group_left node_hwmon_sensor_label{host=\"$host\", label=~\"Composite\"}) * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"nvme\"})), \"componente\", \"Disco NVMe $1 (Controlador)\", \"chip\", \"nvme_nvme(.+)\")), \"intervalo\", \"30°C a 65°C\", \"\", \"\"), \"ordem\", \"4\", \"\", \"\")\n or label_replace(label_replace(max by (componente) (label_replace(max by (chip) (((node_hwmon_temp_celsius{host=\"$host\"} * on(instance, chip, sensor) group_left node_hwmon_sensor_label{host=\"$host\", label=~\"Sensor 2\"}) * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"nvme\"})), \"componente\", \"Disco NVMe $1 (Módulos Flash)\", \"chip\", \"nvme_nvme(.+)\")), \"intervalo\", \"35°C a 60°C\", \"\", \"\"), \"ordem\", \"5\", \"\", \"\")\n or label_replace(label_replace(label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\", chip=~\".*50\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"spd5118\"})), \"componente\", \"Memória RAM (Módulo 1)\", \"\", \"\"), \"intervalo\", \"30°C a 50°C\", \"\", \"\"), \"ordem\", \"6\", \"\", \"\")\n or label_replace(label_replace(label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\", chip=~\".*51\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"spd5118\"})), \"componente\", \"Memória RAM (Módulo 2)\", \"\", \"\"), \"intervalo\", \"30°C a 50°C\", \"\", \"\"), \"ordem\", \"7\", \"\", \"\")\n or label_replace(label_replace(label_replace(max((node_hwmon_temp_celsius{host=\"$host\"} * on(instance, chip, sensor) group_left node_hwmon_sensor_label{host=\"$host\", label=~\"PHY Temperature\"})), \"componente\", \"Rede Ethernet (Cabo)\", \"\", \"\"), \"intervalo\", \"35°C a 55°C\", \"\", \"\"), \"ordem\", \"8\", \"\", \"\")\n or label_replace(label_replace(label_replace(max((node_hwmon_temp_celsius{host=\"$host\", sensor=\"temp1\"} * on(instance, chip) group_left node_hwmon_chip_names{host=\"$host\", chip_name=~\"iwlwifi.*\"})), \"componente\", \"Rede Wi-Fi (Intel)\", \"\", \"\"), \"intervalo\", \"30°C a 55°C\", \"\", \"\"), \"ordem\", \"9\", \"\", \"\")",
+                        "format": "time_series",
+                        "instant": false,
+                        "legendFormat": "{{componente}}",
+                        "range": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.3.2",
+            "spec": {
+              "options": {
+                "legend": {
+                  "calcs": [
+                    "lastNotNull",
+                    "max",
+                    "mean"
+                  ],
+                  "displayMode": "table",
+                  "placement": "right",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "celsius",
+                  "decimals": 1,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "green",
+                        "value": null
+                      },
+                      {
+                        "color": "#EAB839",
+                        "value": 80
+                      },
+                      {
+                        "color": "red",
+                        "value": 90
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 0,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 2,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "dashed"
+                    }
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      }
+    },
+    "layout": {
+      "kind": "GridLayout",
+      "spec": {
+        "items": [
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 0,
+              "width": 24,
+              "height": 10,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-1"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 10,
+              "width": 24,
+              "height": 5,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-2"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 15,
+              "width": 24,
+              "height": 10,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-3"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "links": [],
+    "liveNow": false,
+    "preload": false,
+    "tags": [
+      "homelab",
+      "temperaturas",
+      "node_exporter"
+    ],
+    "timeSettings": {
+      "timezone": "browser",
+      "from": "now-6h",
+      "to": "now",
+      "autoRefresh": "30s",
+      "autoRefreshIntervals": [
+        "5s",
+        "10s",
+        "30s",
+        "1m",
+        "5m",
+        "15m",
+        "30m",
+        "1h",
+        "2h",
+        "1d"
+      ],
+      "hideTimepicker": false,
+      "fiscalYearStartMonth": 0
+    },
+    "title": "Temperaturas do servidor",
+    "variables": [
+      {
+        "kind": "DatasourceVariable",
+        "spec": {
+          "name": "datasource",
+          "pluginId": "prometheus",
+          "refresh": "onDashboardLoad",
+          "regex": "",
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "options": [],
+          "multi": false,
+          "includeAll": false,
+          "label": "Data source",
+          "hide": "dontHide",
+          "skipUrlSync": false,
+          "allowCustomValue": true
+        }
+      },
+      {
+        "kind": "QueryVariable",
+        "spec": {
+          "name": "host",
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "label": "Servidor",
+          "hide": "dontHide",
+          "refresh": "onTimeRangeChanged",
+          "skipUrlSync": false,
+          "query": {
+            "kind": "DataQuery",
+            "group": "prometheus",
+            "version": "v0",
+            "datasource": {
+              "name": "${datasource}"
+            },
+            "spec": {
+              "query": "label_values(node_hwmon_temp_celsius, host)",
+              "refId": "host"
+            }
+          },
+          "regex": "",
+          "regexApplyTo": "value",
+          "sort": "alphabeticalAsc",
+          "definition": "label_values(node_hwmon_temp_celsius, host)",
+          "options": [],
+          "multi": false,
+          "includeAll": false,
+          "allowCustomValue": true
+        }
+      }
+    ],
+    "preferences": {
+      "layout": {
+        "kind": "GridLayout",
+        "spec": {
+          "items": []
+        }
+      }
+    }
+  }
+}

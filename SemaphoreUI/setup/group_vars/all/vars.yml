@@ -1,0 +1,26 @@
+---
+# --- PostgreSQL --------------------------------------------------------------
+semaphore_db_name: semaphore
+semaphore_db_user: semaphore
+semaphore_db_password: "{{ vault_semaphore_db_password }}"
+
+# --- Semaphore ---------------------------------------------------------------
+# Pinned release (GitHub tag without the "v"). Leave empty to use the latest release.
+semaphore_version: "2.20.26"
+semaphore_port: 3000
+semaphore_web_host: "https://semaphoreui.kode.expert"
+
+semaphore_cookie_hash: "{{ vault_semaphore_cookie_hash }}"
+semaphore_cookie_encryption: "{{ vault_semaphore_cookie_encryption }}"
+semaphore_access_key_encryption: "{{ vault_semaphore_access_key_encryption }}"
+
+# Local admin account (local accounts authentication)
+semaphore_admin_login: admin
+semaphore_admin_name: Administrator
+semaphore_admin_email: admin@kode.expert
+semaphore_admin_password: "{{ vault_semaphore_admin_password }}"
+
+# --- Firewall ----------------------------------------------------------------
+semaphore_firewall_enabled: true
+semaphore_proxy_ip: 192.168.1.200   # Nginx Proxy Manager
+semaphore_ssh_allowed_cidr: 192.168.1.0/24

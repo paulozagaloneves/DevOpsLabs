@@ -1,0 +1,147 @@
+---
+- name: Install Semaphore dependencies
+  ansible.builtin.apt:
+    name: "{{ semaphore_dependencies }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create Semaphore system group
+  ansible.builtin.group:
+    name: "{{ semaphore_group }}"
+    system: true
+
+- name: Create Semaphore system user
+  ansible.builtin.user:
+    name: "{{ semaphore_user }}"
+    group: "{{ semaphore_group }}"
+    system: true
+    home: "{{ semaphore_data_dir }}"
+    create_home: false
+    shell: /usr/sbin/nologin
+
+- name: Create Semaphore configuration directory
+  ansible.builtin.file:
+    path: "{{ semaphore_config_dir }}"
+    state: directory
+    owner: root
+    group: "{{ semaphore_group }}"
+    mode: "0750"
+
+- name: Create Semaphore data directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ semaphore_user }}"
+    group: "{{ semaphore_group }}"
+    mode: "0750"
+  loop:
+    - "{{ semaphore_data_dir }}"
+    - "{{ semaphore_tmp_path }}"
+
+# --- Package -----------------------------------------------------------------
+- name: Look up the latest Semaphore release
+  ansible.builtin.uri:
+    url: https://api.github.com/repos/semaphoreui/semaphore/releases/latest
+    return_content: true
+  register: semaphore_latest
+  when: semaphore_version | default('', true) | length == 0
+
+- name: Set Semaphore version to install
+  ansible.builtin.set_fact:
+    semaphore_install_version: >-
+      {{ semaphore_version if (semaphore_version | default('', true) | length > 0)
+         else (semaphore_latest.json.tag_name | regex_replace('^v', '')) }}
+
+- name: Get installed Semaphore package version
+  ansible.builtin.command: dpkg-query -W -f='${Version}' semaphore
+  register: semaphore_installed
+  changed_when: false
+  failed_when: false
+
+- name: Download Semaphore .deb package
+  ansible.builtin.get_url:
+    url: >-
+      https://github.com/semaphoreui/semaphore/releases/download/v{{ semaphore_install_version }}/{{
+      semaphore_package_flavor }}_{{ semaphore_install_version }}_linux_amd64.deb
+    dest: "/tmp/semaphore_{{ semaphore_install_version }}_linux_amd64.deb"
+    mode: "0644"
+  when: semaphore_installed.stdout != semaphore_install_version
+
+- name: Install Semaphore .deb package
+  ansible.builtin.apt:
+    deb: "/tmp/semaphore_{{ semaphore_install_version }}_linux_amd64.deb"
+  when: semaphore_installed.stdout != semaphore_install_version
+  notify: Restart Semaphore
+
+# --- Configuration -----------------------------------------------------------
+- name: Deploy Semaphore configuration
+  ansible.builtin.template:
+    src: config.json.j2
+    dest: "{{ semaphore_config_file }}"
+    owner: root
+    group: "{{ semaphore_group }}"
+    mode: "0640"
+  notify: Restart Semaphore
+
+- name: Run database migrations
+  ansible.builtin.command: "{{ semaphore_bin }} migrate --config {{ semaphore_config_file }}"
+  become: true
+  become_user: "{{ semaphore_user }}"
+  register: semaphore_migrate
+  changed_when: semaphore_migrate.stdout is search('Executing migration')
+
+- name: List existing Semaphore users
+  ansible.builtin.command: "{{ semaphore_bin }} users list --config {{ semaphore_config_file }}"
+  become: true
+  become_user: "{{ semaphore_user }}"
+  register: semaphore_users
+  changed_when: false
+
+- name: Create local admin user
+  ansible.builtin.command: >-
+    {{ semaphore_bin }} users add --admin
+    --login {{ semaphore_admin_login | quote }}
+    --name {{ semaphore_admin_name | quote }}
+    --email {{ semaphore_admin_email | quote }}
+    --password {{ semaphore_admin_password | quote }}
+    --config {{ semaphore_config_file }}
+  become: true
+  become_user: "{{ semaphore_user }}"
+  when: semaphore_admin_login not in semaphore_users.stdout_lines | map('trim') | list
+  changed_when: true
+  no_log: true
+
+# --- Service -----------------------------------------------------------------
+- name: Install Semaphore systemd unit
+  ansible.builtin.template:
+    src: semaphore.service.j2
+    dest: /etc/systemd/system/semaphore.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Semaphore
+
+- name: Enable and start Semaphore
+  ansible.builtin.systemd_service:
+    name: semaphore
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Apply pending Semaphore restarts
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for the Semaphore API to respond
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ semaphore_port }}/api/ping"
+    return_content: true
+  register: semaphore_ping
+  until: semaphore_ping.status == 200
+  retries: 30
+  delay: 2
+
+# --- Firewall ----------------------------------------------------------------
+- name: Configure nftables firewall
+  ansible.builtin.import_tasks: firewall.yml
+  when: semaphore_firewall_enabled | bool

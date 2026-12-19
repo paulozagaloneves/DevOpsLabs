@@ -1,0 +1,14 @@
+---
+- name: Set up Semaphore UI with PostgreSQL
+  hosts: semaphore
+  become: true
+
+  pre_tasks:
+    - name: Wait for cloud-init to finish
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+      failed_when: false
+
+  roles:
+    - role: postgresql
+    - role: semaphore

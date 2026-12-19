@@ -1,0 +1,8 @@
+---
+# Generate the real file with ../scripts/gen-vault.sh (it encrypts it with ansible-vault).
+vault_semaphore_db_password: "change-me"
+vault_semaphore_admin_password: "change-me"
+# 32 random bytes, base64 encoded: openssl rand -base64 32
+vault_semaphore_cookie_hash: ""
+vault_semaphore_cookie_encryption: ""
+vault_semaphore_access_key_encryption: ""

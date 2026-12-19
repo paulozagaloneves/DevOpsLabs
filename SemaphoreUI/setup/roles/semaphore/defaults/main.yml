@@ -1,0 +1,19 @@
+---
+semaphore_user: semaphore
+semaphore_group: semaphore
+semaphore_config_dir: /etc/semaphore
+semaphore_config_file: "{{ semaphore_config_dir }}/config.json"
+semaphore_data_dir: /var/lib/semaphore
+semaphore_tmp_path: "{{ semaphore_data_dir }}/tmp"
+semaphore_bin: /usr/bin/semaphore
+# "semaphore" (standard build) or "semaphore_community"
+semaphore_package_flavor: semaphore
+semaphore_max_parallel_tasks: 4
+
+semaphore_dependencies:
+  - git
+  - ansible
+  - python3-pip
+  - python3-venv
+  - curl
+  - sshpass

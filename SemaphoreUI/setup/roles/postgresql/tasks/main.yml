@@ -1,0 +1,76 @@
+---
+- name: Install PostgreSQL packages
+  ansible.builtin.apt:
+    name: "{{ postgresql_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Find PostgreSQL configuration directory
+  ansible.builtin.find:
+    paths: /etc/postgresql
+    file_type: directory
+    recurse: false
+  register: postgresql_versions
+
+- name: Fail if no PostgreSQL cluster was found
+  ansible.builtin.assert:
+    that: postgresql_versions.files | length > 0
+    fail_msg: "No PostgreSQL cluster found under /etc/postgresql"
+
+- name: Set PostgreSQL configuration paths
+  ansible.builtin.set_fact:
+    postgresql_conf_dir: "{{ (postgresql_versions.files | map(attribute='path') | sort | last) }}/main"
+
+- name: Listen on localhost only
+  ansible.builtin.lineinfile:
+    path: "{{ postgresql_conf_dir }}/postgresql.conf"
+    regexp: "^#?listen_addresses\\s*="
+    line: "listen_addresses = 'localhost'"
+  notify: Restart PostgreSQL
+
+- name: Use scram-sha-256 password encryption
+  ansible.builtin.lineinfile:
+    path: "{{ postgresql_conf_dir }}/postgresql.conf"
+    regexp: "^#?password_encryption\\s*="
+    line: "password_encryption = scram-sha-256"
+  notify: Restart PostgreSQL
+
+- name: Enable and start PostgreSQL
+  ansible.builtin.service:
+    name: postgresql
+    state: started
+    enabled: true
+
+- name: Apply pending PostgreSQL restarts
+  ansible.builtin.meta: flush_handlers
+
+- name: Create Semaphore database user
+  community.postgresql.postgresql_user:
+    name: "{{ semaphore_db_user }}"
+    password: "{{ semaphore_db_password }}"
+    state: present
+  become: true
+  become_user: postgres
+  no_log: true
+
+- name: Create Semaphore database
+  community.postgresql.postgresql_db:
+    name: "{{ semaphore_db_name }}"
+    owner: "{{ semaphore_db_user }}"
+    encoding: UTF-8
+    template: template0
+    state: present
+  become: true
+  become_user: postgres
+
+- name: Allow Semaphore user to connect over localhost with a password
+  community.postgresql.postgresql_pg_hba:
+    dest: "{{ postgresql_conf_dir }}/pg_hba.conf"
+    contype: host
+    databases: "{{ semaphore_db_name }}"
+    users: "{{ semaphore_db_user }}"
+    source: 127.0.0.1/32
+    method: scram-sha-256
+    state: present
+  notify: Reload PostgreSQL

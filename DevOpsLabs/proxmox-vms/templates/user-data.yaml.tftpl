@@ -1,0 +1,31 @@
+#cloud-config
+hostname: ${hostname}
+fqdn: ${hostname}
+manage_etc_hosts: true
+
+users:
+  - name: ${user}
+    groups: [wheel, sudo]
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    lock_passwd: false
+    plain_text_passwd: ${jsonencode(password)}
+    ssh_authorized_keys:
+      - ${ssh_key}
+
+ssh_pwauth: true
+
+package_update: true
+package_upgrade: true
+package_reboot_if_required: true
+packages:
+  - cloud-init
+  - qemu-guest-agent
+
+runcmd:
+  - systemctl enable --now qemu-guest-agent
+%{ if startswith(image, "fedora") ~}
+  # A instalação dos subpacotes qemu-user-static reinicia o systemd-binfmt
+  # dezenas de vezes seguidas e deixa-o em "start-limit-hit"; reaplica-o limpo.
+  - systemctl restart systemd-binfmt.service
+%{ endif ~}

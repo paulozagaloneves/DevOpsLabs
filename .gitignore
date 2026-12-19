@@ -1,0 +1,49 @@
+# --- Terraform ---
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Variable files hold credentials (API tokens, passwords).
+# Only the *.example templates are committed.
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+
+# --- Ansible ---
+# Vault password files (the encrypted vault.yml itself is safe to commit)
+.vault_pass
+.vault_pass*
+*.vault_pass
+vault_pass.txt
+**/collections/ansible_collections/
+*.retry
+
+# --- Secrets / keys ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*.kubeconfig
+kubeconfig
+
+# --- Editors / OS ---
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store

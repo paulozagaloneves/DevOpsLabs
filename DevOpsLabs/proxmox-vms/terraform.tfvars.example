@@ -1,0 +1,2 @@
+proxmox_api_token = "root@pam!terraform=00000000-0000-0000-0000-000000000000"
+vm_password       = "mudar-me"

@@ -1,0 +1,6 @@
+---
+postgresql_packages:
+  - postgresql
+  - postgresql-contrib
+  - python3-psycopg2
+  - acl   # needed for become_user to an unprivileged user
