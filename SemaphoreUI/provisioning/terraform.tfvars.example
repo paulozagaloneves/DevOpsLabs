@@ -1,2 +1,2 @@
-proxmox_api_token = "root@pam!terraform=00000000-0000-0000-0000-000000000000"
+proxmox_api_token = "terraform@pve!provider=00000000-0000-0000-0000-000000000000"
 vm_password       = "change-me"

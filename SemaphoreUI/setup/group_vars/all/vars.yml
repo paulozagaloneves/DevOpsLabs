@@ -22,5 +22,5 @@ semaphore_admin_password: "{{ vault_semaphore_admin_password }}"
 
 # --- Firewall ----------------------------------------------------------------
 semaphore_firewall_enabled: true
-semaphore_proxy_ip: 192.168.1.200   # Nginx Proxy Manager
+semaphore_web_allowed_cidr: 192.168.1.0/24   # internal network (includes NPM at 192.168.1.200)
 semaphore_ssh_allowed_cidr: 192.168.1.0/24

@@ -75,6 +75,7 @@ Do not rotate `access_key_encryption` after keys have been stored. Existing keys
 
 ```bash
 cd provisioning && terraform destroy && terraform apply
+ssh-keygen -R 192.168.1.40   # the new VM has a new host key
 cd .. && ./scripts/deploy.sh --setup-only
 ```
 

@@ -18,7 +18,7 @@ O cloud-init instala `cloud-init` e `qemu-guest-agent` e atualiza todos os pacot
 pveum user token add root@pam terraform --privsep 0
 
 # 2. Ativar os conteúdos "import" e "snippets" no storage
-pvesm set local-btrfs --content images,rootdir,iso,vztmpl,backup,snippets,import
+pvesm set local --content iso,backup,vztmpl,import,snippets
 ```
 
 3. Acesso SSH `root@192.168.1.199` com a chave no ssh-agent (`ssh-add ~/.ssh/id_ed25519`).

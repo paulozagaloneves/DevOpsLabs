@@ -31,13 +31,13 @@ variable "node_name" {
 variable "disk_datastore" {
   description = "Storage dos discos das VMs"
   type        = string
-  default     = "local-btrfs"
+  default     = "local-lvm"
 }
 
 variable "files_datastore" {
   description = "Storage das imagens (import) e snippets"
   type        = string
-  default     = "local-btrfs"
+  default     = "local"
 }
 
 # --- Rede ------------------------------------------------------------------

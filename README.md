@@ -10,7 +10,7 @@ anything serious.
 | Project | Stack | Description |
 |---|---|---|
 | [`DevOpsLabs/proxmox-vms`](DevOpsLabs/proxmox-vms/README.md) | Terraform (bpg/proxmox), cloud-init | Provisions test VMs (Debian 13, Debian 14, Fedora 45) on the Proxmox node `defiant`. |
-| [`SemaphoreUI`](SemaphoreUI/README.md) | Terraform, Ansible, PostgreSQL | Dedicated VM running Semaphore UI with a local PostgreSQL database, behind Nginx Proxy Manager. |
+| [`SemaphoreUI`](SemaphoreUI/README.md) | Terraform, Ansible, PostgreSQL | Dedicated VM on the Proxmox node `reliant` running Semaphore UI with a local PostgreSQL database, behind Nginx Proxy Manager. |
 | [`Temperature`](Temperature/) | Grafana | Grafana dashboards for monitoring the server temperatures. |
 
 ### DevOpsLabs/proxmox-vms
@@ -42,7 +42,7 @@ them in Grafana through *Dashboards → New → Import*.
 ## Common prerequisites
 
 - Proxmox VE node with an API token for Terraform
-  (`pveum user token add root@pam terraform --privsep 0`).
+  (for example `pveum user token add terraform@pve provider --privsep 0`).
 - Terraform >= 1.6, Ansible (core >= 2.15) and `openssl` on the workstation.
 - SSH key loaded in the agent (`ssh-add ~/.ssh/id_ed25519`).
 

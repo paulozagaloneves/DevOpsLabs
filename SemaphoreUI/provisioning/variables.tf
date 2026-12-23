@@ -2,7 +2,7 @@
 variable "proxmox_endpoint" {
   description = "Proxmox API URL"
   type        = string
-  default     = "https://192.168.1.199:8006/"
+  default     = "https://192.168.1.198:8006/"
 }
 
 variable "proxmox_api_token" {
@@ -26,19 +26,25 @@ variable "proxmox_ssh_user" {
 variable "node_name" {
   description = "Proxmox node name"
   type        = string
-  default     = "defiant"
+  default     = "reliant"
 }
 
 variable "disk_datastore" {
   description = "Datastore for the VM disks"
   type        = string
-  default     = "local-btrfs"
+  default     = "local-lvm"
+}
+
+variable "disk_cache" {
+  description = "Disk cache mode (writeback: reliant runs LVM-thin on mdadm RAID1)"
+  type        = string
+  default     = "writeback"
 }
 
 variable "files_datastore" {
   description = "Datastore for the cloud image (import) and snippets"
   type        = string
-  default     = "local-btrfs"
+  default     = "local"
 }
 
 # --- Image -----------------------------------------------------------------

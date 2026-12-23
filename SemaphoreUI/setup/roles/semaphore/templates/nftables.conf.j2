@@ -17,8 +17,8 @@ table inet filter {
     # SSH from the LAN
     ip saddr {{ semaphore_ssh_allowed_cidr }} tcp dport 22 accept
 
-    # Semaphore UI only from Nginx Proxy Manager
-    ip saddr {{ semaphore_proxy_ip }} tcp dport {{ semaphore_port }} accept
+    # Semaphore UI from the internal network
+    ip saddr {{ semaphore_web_allowed_cidr }} tcp dport {{ semaphore_port }} accept
   }
 
   chain forward {

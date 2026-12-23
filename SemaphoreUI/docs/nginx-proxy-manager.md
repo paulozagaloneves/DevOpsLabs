@@ -1,6 +1,6 @@
 # Nginx Proxy Manager: proxy host
 
-NPM runs on 192.168.1.200. The VM firewall only accepts port 3000 from this IP.
+NPM runs on 192.168.1.200. The VM firewall accepts port 3000 from the whole internal network (192.168.1.0/24), which includes NPM.
 
 ## Create the proxy host
 

@@ -1,13 +1,14 @@
 # Semaphore UI
 
-Semaphore UI with a local PostgreSQL database, running on a dedicated VM on the Proxmox node `defiant` (192.168.1.199).
+Semaphore UI with a local PostgreSQL database, running on a dedicated VM on the Proxmox node `reliant` (192.168.1.198).
 
 | Item | Value |
 |---|---|
 | VM | `semaphoreui` (ID 140) |
 | OS | Debian 13 (trixie) GenericCloud |
 | Resources | 4 vCPU (`host`), 4 GB RAM (ballooning off), 50 GB disk |
-| Disk | VirtIO SCSI single, `iothread=1`, `discard=on`, `ssd=1` |
+| Disk | VirtIO SCSI single, `iothread=1`, `discard=on`, `ssd=1`, `cache=writeback` |
+| Storage | `local-lvm` (disk), `local` (cloud image and snippet) |
 | Network | VirtIO, `192.168.1.40/24`, GW `192.168.1.1`, DNS `192.168.1.53`, `1.1.1.1` |
 | URL | https://semaphoreui.kode.expert (through Nginx Proxy Manager, 192.168.1.200) |
 | Authentication | Local accounts |
@@ -26,17 +27,18 @@ Semaphore UI with a local PostgreSQL database, running on a dedicated VM on the 
 On the Proxmox node, as root:
 
 ```bash
-# API token: put the "value" in provisioning/terraform.tfvars
-pveum user token add root@pam terraform --privsep 0
+# API token for the existing terraform@pve user (role "Terraform" on /).
+# Skip if you already have it; otherwise put the "value" in provisioning/terraform.tfvars
+pveum user token add terraform@pve provider --privsep 0
 
-# Enable the "import" and "snippets" content types on the storage
-pvesm set local-btrfs --content images,rootdir,iso,vztmpl,backup,snippets,import
+# "local" must list the "import" and "snippets" content types (already set on reliant)
+grep -A3 '^dir: local$' /etc/pve/storage.cfg
 ```
 
 On your workstation:
 
 - Terraform >= 1.6 and Ansible (core >= 2.15), plus `openssl`.
-- SSH to `root@192.168.1.199` with your key loaded in the agent (`ssh-add ~/.ssh/id_ed25519`). The provider uses it to upload the snippet.
+- SSH to `root@192.168.1.198` with your key loaded in the agent (`ssh-add ~/.ssh/id_ed25519`). The provider uses it to upload the snippet.
 - `~/.ssh/id_ed25519.pub`, which is injected into the VM for user `paulo`.
 
 ## Usage
@@ -74,4 +76,4 @@ Day-2 operations (backups, upgrades, users): [docs/operations.md](docs/operation
 
 - The cloud image is downloaded under its own name (`semaphoreui-debian-13-genericcloud-amd64.qcow2`) so this state never touches the image managed by `DevOpsLabs/proxmox-vms`.
 - SSH password login is disabled in cloud-init; access is by key only. The console password (`vm_password`) still works on the serial console.
-- The VM firewall (nftables) only accepts port 3000 from the NPM host (192.168.1.200) and SSH from 192.168.1.0/24. Set `semaphore_firewall_enabled: false` to disable it.
+- The VM firewall (nftables) accepts port 3000 (`semaphore_web_allowed_cidr`) and SSH (`semaphore_ssh_allowed_cidr`) from the internal network 192.168.1.0/24 only. Set `semaphore_firewall_enabled: false` to disable it.

@@ -34,13 +34,21 @@ if ! $SETUP_ONLY; then
 fi
 
 log "Waiting for SSH on $VM_IP"
+ssh_ready=false
 for _ in $(seq 1 60); do
   if ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new \
        "$VM_USER@$VM_IP" true 2>/dev/null; then
+    ssh_ready=true
     break
   fi
   sleep 5
 done
+if ! $ssh_ready; then
+  echo "ERROR: could not log in to $VM_USER@$VM_IP over SSH." >&2
+  echo "       If the VM was rebuilt, remove its old host key: ssh-keygen -R $VM_IP" >&2
+  echo "       Then resume with: ./scripts/deploy.sh --setup-only" >&2
+  exit 1
+fi
 
 log "Waiting for cloud-init to finish"
 ssh -o BatchMode=yes "$VM_USER@$VM_IP" 'cloud-init status --wait' || true

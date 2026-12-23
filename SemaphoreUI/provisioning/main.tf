@@ -33,6 +33,7 @@ resource "proxmox_virtual_environment_vm" "semaphoreui" {
     ssd          = true
     discard      = "on"
     iothread     = true
+    cache        = var.disk_cache
   }
 
   initialization {
