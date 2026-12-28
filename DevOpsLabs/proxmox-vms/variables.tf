@@ -72,9 +72,16 @@ variable "vm_password" {
   sensitive = true
 }
 
+variable "ssh_public_key" {
+  description = "Public key content; takes precedence over ssh_public_key_path (use it where the file does not exist, e.g. Semaphore)"
+  type        = string
+  default     = ""
+}
+
 variable "ssh_public_key_path" {
-  type    = string
-  default = "~/.ssh/id_ed25519.pub"
+  description = "Public key file, used when ssh_public_key is empty"
+  type        = string
+  default     = "~/.ssh/id_ed25519.pub"
 }
 
 # --- Imagens ---------------------------------------------------------------
