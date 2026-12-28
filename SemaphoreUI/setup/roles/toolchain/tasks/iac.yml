@@ -1,0 +1,108 @@
+---
+- name: Look up the latest Terraform release
+  ansible.builtin.uri:
+    url: https://checkpoint-api.hashicorp.com/v1/check/terraform
+  register: toolchain_terraform_latest
+  when: toolchain_terraform_version | default('', true) | length == 0
+
+- name: Look up the latest OpenTofu release
+  ansible.builtin.uri:
+    url: https://api.github.com/repos/opentofu/opentofu/releases/latest
+  register: toolchain_opentofu_latest
+  when: toolchain_opentofu_version | default('', true) | length == 0
+
+- name: Look up the latest Terragrunt release
+  ansible.builtin.uri:
+    url: https://api.github.com/repos/gruntwork-io/terragrunt/releases/latest
+  register: toolchain_terragrunt_latest
+  when: toolchain_terragrunt_version | default('', true) | length == 0
+
+- name: Set versions to install
+  ansible.builtin.set_fact:
+    toolchain_terraform_install_version: >-
+      {{ toolchain_terraform_version if (toolchain_terraform_version | default('', true) | length > 0)
+         else toolchain_terraform_latest.json.current_version }}
+    toolchain_opentofu_install_version: >-
+      {{ toolchain_opentofu_version if (toolchain_opentofu_version | default('', true) | length > 0)
+         else (toolchain_opentofu_latest.json.tag_name | regex_replace('^v', '')) }}
+    toolchain_terragrunt_install_version: >-
+      {{ toolchain_terragrunt_version if (toolchain_terragrunt_version | default('', true) | length > 0)
+         else (toolchain_terragrunt_latest.json.tag_name | regex_replace('^v', '')) }}
+
+- name: Get installed versions
+  ansible.builtin.command: "{{ toolchain_bin_dir }}/{{ item }} --version"
+  environment:
+    CHECKPOINT_DISABLE: "1"
+  loop:
+    - terraform
+    - tofu
+    - terragrunt
+  register: toolchain_iac_installed
+  changed_when: false
+  failed_when: false
+
+# --- Terraform and OpenTofu (zip archives) -----------------------------------
+- name: Download Terraform and OpenTofu
+  ansible.builtin.get_url:
+    url: "{{ item.base_url }}/{{ item.name }}_{{ item.version }}_linux_amd64.zip"
+    dest: "/tmp/{{ item.name }}_{{ item.version }}_linux_amd64.zip"
+    checksum: "sha256:{{ item.base_url }}/{{ item.name }}_{{ item.version }}_SHA256SUMS"
+    mode: "0644"
+  loop: "{{ toolchain_iac_archives }}"
+  loop_control: &archive_loop
+    label: "{{ item.name }} {{ item.version }}"
+  when: &archive_outdated >-
+    ('v' ~ item.version) not in (item.installed | default('', true)).split()
+  vars: &archive_vars
+    toolchain_iac_archives:
+      - name: terraform
+        version: "{{ toolchain_terraform_install_version }}"
+        base_url: "https://releases.hashicorp.com/terraform/{{ toolchain_terraform_install_version }}"
+        installed: "{{ toolchain_iac_installed.results[0].stdout | default('') }}"
+      - name: tofu
+        version: "{{ toolchain_opentofu_install_version }}"
+        base_url: "https://github.com/opentofu/opentofu/releases/download/v{{ toolchain_opentofu_install_version }}"
+        installed: "{{ toolchain_iac_installed.results[1].stdout | default('') }}"
+
+# Semaphore only looks for these binaries when it starts, hence the restart
+- name: Install Terraform and OpenTofu
+  ansible.builtin.unarchive:
+    src: "/tmp/{{ item.name }}_{{ item.version }}_linux_amd64.zip"
+    dest: "{{ toolchain_bin_dir }}"
+    remote_src: true
+    include:
+      - "{{ item.name }}"
+    owner: root
+    group: root
+    mode: "0755"
+  loop: "{{ toolchain_iac_archives }}"
+  loop_control: *archive_loop
+  when: *archive_outdated
+  vars: *archive_vars
+  notify: Restart Semaphore
+
+- name: Remove Terraform and OpenTofu archives
+  ansible.builtin.file:
+    path: "/tmp/{{ item.name }}_{{ item.version }}_linux_amd64.zip"
+    state: absent
+  loop: "{{ toolchain_iac_archives }}"
+  loop_control: *archive_loop
+  when: *archive_outdated
+  vars: *archive_vars
+
+# --- Terragrunt (single binary) ----------------------------------------------
+- name: Install Terragrunt
+  ansible.builtin.get_url:
+    url: "{{ toolchain_terragrunt_url }}/terragrunt_linux_amd64"
+    dest: "{{ toolchain_bin_dir }}/terragrunt"
+    checksum: "sha256:{{ toolchain_terragrunt_url }}/SHA256SUMS"
+    owner: root
+    group: root
+    mode: "0755"
+  vars:
+    toolchain_terragrunt_url: >-
+      https://github.com/gruntwork-io/terragrunt/releases/download/v{{ toolchain_terragrunt_install_version }}
+  when: >-
+    ('v' ~ toolchain_terragrunt_install_version)
+    not in (toolchain_iac_installed.results[2].stdout | default('', true)).split()
+  notify: Restart Semaphore

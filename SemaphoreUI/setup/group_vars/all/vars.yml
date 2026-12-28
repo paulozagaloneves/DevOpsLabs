@@ -20,6 +20,16 @@ semaphore_admin_name: Administrator
 semaphore_admin_email: admin@kode.expert
 semaphore_admin_password: "{{ vault_semaphore_admin_password }}"
 
+# --- Toolchain ---------------------------------------------------------------
+# Tools available to Semaphore tasks. Leave a version empty to use the latest release.
+toolchain_uv_version: "0.14.0"          # installs Python and the Ansible virtualenv
+toolchain_python_version: "3.15.3"      # as python3.15; python3 stays Debian's
+toolchain_ansible_version: "15.1.0"     # ansible-core 2.22, includes ansible-vault
+toolchain_ansible_lint_version: "26.11.1"
+toolchain_terraform_version: "1.17.3"
+toolchain_opentofu_version: "1.13.14"
+toolchain_terragrunt_version: "1.2.4"
+
 # --- Firewall ----------------------------------------------------------------
 semaphore_firewall_enabled: true
 semaphore_web_allowed_cidr: 192.168.1.0/24   # internal network (includes NPM at 192.168.1.200)

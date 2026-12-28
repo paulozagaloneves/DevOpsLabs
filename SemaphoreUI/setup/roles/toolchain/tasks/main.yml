@@ -1,0 +1,21 @@
+---
+- name: Check that the architecture is supported
+  ansible.builtin.assert:
+    that: ansible_facts['architecture'] == 'x86_64'
+    fail_msg: "The toolchain role only supports x86_64"
+
+- name: Install toolchain dependencies
+  ansible.builtin.apt:
+    name: "{{ toolchain_dependencies }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Install uv and Python
+  ansible.builtin.import_tasks: python.yml
+
+- name: Install Ansible and ansible-lint
+  ansible.builtin.import_tasks: ansible.yml
+
+- name: Install Terraform, OpenTofu and Terragrunt
+  ansible.builtin.import_tasks: iac.yml

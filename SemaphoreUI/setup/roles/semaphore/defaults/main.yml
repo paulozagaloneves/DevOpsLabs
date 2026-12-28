@@ -12,7 +12,6 @@ semaphore_max_parallel_tasks: 4
 
 semaphore_dependencies:
   - git
-  - ansible
   - python3-pip
   - python3-venv
   - curl

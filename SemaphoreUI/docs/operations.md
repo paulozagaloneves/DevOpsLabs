@@ -45,6 +45,18 @@ sudo systemctl start semaphore
 
 The playbook installs the new `.deb` only when the version changes, runs the migrations and restarts the service.
 
+## Upgrade the tools
+
+1. Set the new `toolchain_*_version` values in `setup/group_vars/all/vars.yml`. An empty value installs the latest release.
+2. Make sure no task is running: Semaphore restarts when Terraform, OpenTofu or Terragrunt changes.
+3. From your workstation: `./scripts/deploy.sh --setup-only`.
+
+To roll back, set the previous version and run it again.
+
+- `ansible-vault` has no version of its own; it comes with Ansible.
+- Python packages your playbooks need on the controller go in `toolchain_ansible_extra_packages` (for example `[proxmoxer, requests]`).
+- Terragrunt runs OpenTofu by default. To use Terraform, set `TG_TF_PATH=terraform` in the Semaphore environment (variable group).
+
 ## Local user management
 
 Via the UI: **Users** (as admin). Via the CLI:

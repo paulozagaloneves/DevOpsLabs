@@ -1,0 +1,79 @@
+---
+# --- uv ----------------------------------------------------------------------
+- name: Look up the latest uv release
+  ansible.builtin.uri:
+    url: https://api.github.com/repos/astral-sh/uv/releases/latest
+  register: toolchain_uv_latest
+  when: toolchain_uv_version | default('', true) | length == 0
+
+- name: Set uv version to install
+  ansible.builtin.set_fact:
+    toolchain_uv_install_version: >-
+      {{ toolchain_uv_version if (toolchain_uv_version | default('', true) | length > 0)
+         else toolchain_uv_latest.json.tag_name }}
+
+- name: Get installed uv version
+  ansible.builtin.command: "{{ toolchain_bin_dir }}/uv --version"
+  register: toolchain_uv_installed
+  changed_when: false
+  failed_when: false
+
+- name: Install uv
+  when: toolchain_uv_install_version not in (toolchain_uv_installed.stdout | default('', true)).split()
+  vars:
+    toolchain_uv_url: >-
+      https://github.com/astral-sh/uv/releases/download/{{ toolchain_uv_install_version
+      }}/uv-x86_64-unknown-linux-gnu.tar.gz
+    toolchain_uv_archive: "/tmp/uv_{{ toolchain_uv_install_version }}.tar.gz"
+  block:
+    - name: Download uv
+      ansible.builtin.get_url:
+        url: "{{ toolchain_uv_url }}"
+        dest: "{{ toolchain_uv_archive }}"
+        checksum: "sha256:{{ toolchain_uv_url }}.sha256"
+        mode: "0644"
+
+    - name: Unpack uv
+      ansible.builtin.unarchive:
+        src: "{{ toolchain_uv_archive }}"
+        dest: "{{ toolchain_bin_dir }}"
+        remote_src: true
+        owner: root
+        group: root
+        mode: "0755"
+        extra_opts:
+          - --strip-components=1
+
+    - name: Remove uv archive
+      ansible.builtin.file:
+        path: "{{ toolchain_uv_archive }}"
+        state: absent
+
+# --- Python ------------------------------------------------------------------
+# Installed next to Debian's Python: adds python3.X, never replaces python3.
+- name: List Python releases known to uv
+  ansible.builtin.command: "{{ toolchain_bin_dir }}/uv python list --all-versions --only-downloads --output-format json"
+  environment:
+    # Empty directory, so that installed releases are listed as well
+    UV_PYTHON_INSTALL_DIR: /nonexistent
+  register: toolchain_python_releases
+  changed_when: false
+  when: toolchain_python_version | default('', true) | length == 0
+
+- name: Set Python version to install
+  ansible.builtin.set_fact:
+    toolchain_python_install_version: >-
+      {{ toolchain_python_version if (toolchain_python_version | default('', true) | length > 0)
+         else (toolchain_python_releases.stdout | from_json
+               | selectattr('implementation', 'equalto', 'cpython')
+               | map(attribute='version')
+               | select('match', '^[0-9]+[.][0-9]+[.][0-9]+$')
+               | community.general.version_sort | last) }}
+
+- name: Install Python
+  ansible.builtin.command: "{{ toolchain_bin_dir }}/uv python install {{ toolchain_python_install_version }}"
+  environment:
+    UV_PYTHON_INSTALL_DIR: "{{ toolchain_python_dir }}"
+    UV_PYTHON_BIN_DIR: "{{ toolchain_bin_dir }}"
+  register: toolchain_python_install
+  changed_when: "'Installed' in toolchain_python_install.stderr"

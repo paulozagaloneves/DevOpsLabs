@@ -11,4 +11,5 @@
 
   roles:
     - role: postgresql
+    - role: toolchain
     - role: semaphore

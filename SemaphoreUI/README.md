@@ -18,7 +18,7 @@ Semaphore UI with a local PostgreSQL database, running on a dedicated VM on the 
 | Directory | Contents |
 |---|---|
 | `provisioning/` | Terraform (bpg/proxmox): cloud image, cloud-init snippet, VM |
-| `setup/` | Ansible: `postgresql` and `semaphore` roles |
+| `setup/` | Ansible: `postgresql`, `toolchain` and `semaphore` roles |
 | `scripts/` | `gen-vault.sh` (secrets), `deploy.sh` (end-to-end run) |
 | `docs/` | Pi-hole, Nginx Proxy Manager and operations guides |
 
@@ -71,6 +71,21 @@ To re-run only the configuration: `./scripts/deploy.sh --setup-only`.
 3. Log in at https://semaphoreui.kode.expert as `admin`. The password was printed by `gen-vault.sh`; you can also run `cd setup && ansible-vault view group_vars/all/vault.yml`.
 
 Day-2 operations (backups, upgrades, users): [docs/operations.md](docs/operations.md).
+
+## Installed tools
+
+The `toolchain` role installs these on the VM for Semaphore tasks. Versions are pinned in `setup/group_vars/all/vars.yml`; to change them see [docs/operations.md](docs/operations.md#upgrade-the-tools).
+
+| Tool | Version | Location |
+|---|---|---|
+| Ansible (includes `ansible-vault`) | 15.1.0 (core 2.22.1) | virtualenv `/opt/ansible`, linked in `/usr/local/bin` |
+| ansible-lint | 26.11.1 | same virtualenv |
+| Terraform | 1.17.3 | `/usr/local/bin/terraform` |
+| OpenTofu | 1.13.14 | `/usr/local/bin/tofu` |
+| Terragrunt | 1.2.4 | `/usr/local/bin/terragrunt` |
+| Python | 3.15.3 | `/usr/local/bin/python3.15` |
+
+`python3` is still Debian's Python 3.13, which the system depends on. Use `python3.15` explicitly for the newer one.
 
 ## Notes
 

@@ -1,0 +1,37 @@
+---
+# Versions: set a release to pin it, leave empty to install the latest one.
+toolchain_uv_version: ""
+toolchain_python_version: ""
+toolchain_ansible_version: ""
+toolchain_ansible_lint_version: ""
+toolchain_terraform_version: ""
+toolchain_opentofu_version: ""
+toolchain_terragrunt_version: ""
+
+toolchain_bin_dir: /usr/local/bin
+toolchain_python_dir: /opt/uv/python
+
+# Ansible runs from its own virtualenv. ansible-lint does not declare support
+# for Python 3.15 yet, so the virtualenv uses 3.14.
+toolchain_ansible_venv: /opt/ansible
+toolchain_ansible_python_version: "3.14.11"
+# Extra Python packages needed by your playbooks, e.g. [proxmoxer, requests]
+toolchain_ansible_extra_packages: []
+toolchain_ansible_commands:
+  - ansible
+  - ansible-community
+  - ansible-config
+  - ansible-console
+  - ansible-doc
+  - ansible-galaxy
+  - ansible-inventory
+  - ansible-lint
+  - ansible-playbook
+  - ansible-pull
+  - ansible-test
+  - ansible-vault
+
+toolchain_dependencies:
+  - ca-certificates
+  - tar
+  - unzip

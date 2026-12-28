@@ -1,0 +1,61 @@
+---
+- name: Install Python for the Ansible virtualenv
+  ansible.builtin.command: "{{ toolchain_bin_dir }}/uv python install --no-bin {{ toolchain_ansible_python_version }}"
+  environment:
+    UV_PYTHON_INSTALL_DIR: "{{ toolchain_python_dir }}"
+  register: toolchain_ansible_python_install
+  changed_when: "'Installed' in toolchain_ansible_python_install.stderr"
+
+- name: Get Python version of the Ansible virtualenv
+  ansible.builtin.command: "{{ toolchain_ansible_venv }}/bin/python --version"
+  register: toolchain_ansible_venv_python
+  changed_when: false
+  failed_when: false
+
+- name: Create Ansible virtualenv
+  ansible.builtin.command: >-
+    {{ toolchain_bin_dir }}/uv venv --clear --managed-python
+    --python {{ toolchain_ansible_python_version }} {{ toolchain_ansible_venv }}
+  environment:
+    UV_PYTHON_INSTALL_DIR: "{{ toolchain_python_dir }}"
+  when: toolchain_ansible_python_version not in (toolchain_ansible_venv_python.stdout | default('', true)).split()
+  changed_when: true
+
+# ansible-vault is part of ansible-core, which the ansible package pulls in
+- name: Install Ansible packages in the virtualenv
+  ansible.builtin.command:
+    argv: "{{ toolchain_pip_command + toolchain_pip_packages + toolchain_ansible_extra_packages }}"
+  vars:
+    toolchain_pip_command:
+      - "{{ toolchain_bin_dir }}/uv"
+      - pip
+      - install
+      - --no-cache
+      - --python
+      - "{{ toolchain_ansible_venv }}/bin/python"
+    toolchain_pip_packages: >-
+      {{ (['ansible==' ~ toolchain_ansible_version] if toolchain_ansible_version | default('', true) | length > 0
+          else ['--upgrade-package', 'ansible', '--upgrade-package', 'ansible-core', 'ansible'])
+         + (['ansible-lint==' ~ toolchain_ansible_lint_version]
+            if toolchain_ansible_lint_version | default('', true) | length > 0
+            else ['--upgrade-package', 'ansible-lint', 'ansible-lint']) }}
+  register: toolchain_ansible_install
+  changed_when: "'Installed' in toolchain_ansible_install.stderr"
+
+- name: Check that the virtualenv Ansible runs
+  ansible.builtin.command: "{{ toolchain_ansible_venv }}/bin/ansible --version"
+  changed_when: false
+
+- name: Link Ansible commands into the PATH
+  ansible.builtin.file:
+    src: "{{ toolchain_ansible_venv }}/bin/{{ item }}"
+    dest: "{{ toolchain_bin_dir }}/{{ item }}"
+    state: link
+  loop: "{{ toolchain_ansible_commands }}"
+
+- name: Remove Debian Ansible packages
+  ansible.builtin.apt:
+    name:
+      - ansible
+      - ansible-core
+    state: absent
