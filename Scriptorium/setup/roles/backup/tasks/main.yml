@@ -1,0 +1,52 @@
+---
+- name: Create the backup folder
+  ansible.builtin.file:
+    path: "{{ scriptorium_backup_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Install the backup and restore commands
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/usr/local/sbin/{{ item }}"
+    mode: "0755"
+  loop: [scriptorium-backup, scriptorium-restore]
+
+- name: Install the backup units
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.name }}"
+    content: "{{ item.content }}"
+    mode: "0644"
+  loop:
+    - name: scriptorium-backup.service
+      content: |
+        [Unit]
+        Description=Back up the Scriptorium database
+        Requires=docker.service
+        After=docker.service
+
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/sbin/scriptorium-backup
+    - name: scriptorium-backup.timer
+      content: |
+        [Unit]
+        Description=Back up the Scriptorium database every day
+
+        [Timer]
+        OnCalendar=*-*-* 03:30
+        Persistent=true
+
+        [Install]
+        WantedBy=timers.target
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Schedule the backups
+  ansible.builtin.systemd_service:
+    name: scriptorium-backup.timer
+    enabled: true
+    state: started
+    daemon_reload: true

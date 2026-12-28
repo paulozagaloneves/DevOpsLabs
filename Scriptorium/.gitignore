@@ -1,0 +1,12 @@
+# Terraform
+provisioning/.terraform/
+provisioning/.terraform.lock.hcl.bak
+provisioning/*.tfstate
+provisioning/*.tfstate.*
+provisioning/terraform.tfvars
+provisioning/tfplan
+
+# Ansible
+setup/.vault_pass
+setup/collections/
+*.retry

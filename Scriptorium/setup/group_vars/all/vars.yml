@@ -1,0 +1,23 @@
+---
+# --- Site ----------------------------------------------------------------------
+scriptorium_url: "https://scriptorium.kode.expert"
+scriptorium_port: 8080
+# Origins allowed to change data. localhost is for the rehearsal through an SSH tunnel.
+scriptorium_origins:
+  - "{{ scriptorium_url }}"
+  - "http://localhost:{{ scriptorium_port }}"
+scriptorium_db_password: "{{ vault_scriptorium_db_password }}"
+
+# Folder on this computer with the four courses and the Scriptorium application
+scriptorium_source: "{{ lookup('env', 'HOME') }}/projetos/homelab"
+scriptorium_home: /opt/scriptorium
+
+# --- Firewall ------------------------------------------------------------------
+scriptorium_tunnel_ip: 192.168.1.30          # cloudflared (LXC 115): the only host that reaches the site
+scriptorium_ssh_allowed_cidr: 192.168.1.0/24
+scriptorium_dns_servers:                     # the only LAN addresses the VM may contact
+  - 192.168.1.53
+
+# --- Backups -------------------------------------------------------------------
+scriptorium_backup_dir: /var/backups/scriptorium
+scriptorium_backup_days: 14

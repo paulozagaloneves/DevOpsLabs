@@ -1,0 +1,96 @@
+---
+- name: Create the application folders
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  loop:
+    - "{{ scriptorium_home }}"
+    - "{{ scriptorium_home }}/src"
+    - "{{ scriptorium_home }}/secrets"
+
+# Read by the application (uid 10001) and by PostgreSQL inside the containers.
+# On the VM only root can get into the folder.
+- name: Write the database password
+  ansible.builtin.copy:
+    dest: "{{ scriptorium_home }}/secrets/db_password"
+    content: "{{ scriptorium_db_password }}\n"
+    mode: "0444"
+  no_log: true
+
+- name: Copy the courses and the application
+  ansible.posix.synchronize:
+    src: "{{ scriptorium_source }}/"
+    dest: "{{ scriptorium_home }}/src/"
+    delete: true
+    archive: false
+    checksum: true
+    recursive: true
+    rsync_opts:
+      - "--delete-excluded"
+      - "--chmod=D755,F644"
+      - "--exclude=__pycache__"
+      - "--exclude=/scriptorium/segredos"
+      - "--exclude=/scriptorium/testes"
+      - "--filter=P_/scriptorium/.env"
+      - "--exclude=/scriptorium/.env"
+      - "--include=/scriptorium/***"
+      - "--include=/*-labs/"
+      - "--include=/*-labs/index.html"
+      - "--include=/*-labs/assets/***"
+      - "--exclude=*"
+
+- name: Write the Compose settings
+  ansible.builtin.copy:
+    dest: "{{ scriptorium_home }}/src/scriptorium/.env"
+    content: |
+      SCRIPTORIUM_ESCUTA=0.0.0.0
+      SCRIPTORIUM_PORTA={{ scriptorium_port }}
+      TUNEL_IP={{ scriptorium_tunnel_ip }}
+      ORIGENS={{ scriptorium_origins | join(',') }}
+      BD_SENHA_FICHEIRO={{ scriptorium_home }}/secrets/db_password
+    mode: "0600"
+
+- name: Download newer base images
+  ansible.builtin.command:
+    cmd: "{{ item }}"
+    chdir: "{{ scriptorium_home }}/src/scriptorium"
+  loop:
+    - docker compose build --pull
+    - docker compose pull bd
+  changed_when: true
+  when: scriptorium_refresh_images | default(false) | bool
+
+- name: Build and start Scriptorium
+  community.docker.docker_compose_v2:
+    project_src: "{{ scriptorium_home }}/src/scriptorium"
+    build: always
+    remove_orphans: true
+    wait: true
+    wait_timeout: 180
+
+- name: Check that the site answers
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ scriptorium_port }}/api/eu"
+    return_content: true
+  register: scriptorium_answer
+  retries: 10
+  delay: 3
+  until: scriptorium_answer is succeeded
+  failed_when: scriptorium_answer.content | trim != 'null'
+
+- name: Install the teacher invitation command
+  ansible.builtin.template:
+    src: scriptorium-teacher.j2
+    dest: /usr/local/sbin/scriptorium-teacher
+    mode: "0755"
+
+- name: Remove images left over from earlier builds
+  community.docker.docker_prune:
+    images: true
+    builder_cache: true
+    builder_cache_filters:
+      until: 168h
+  changed_when: false

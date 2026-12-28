@@ -1,0 +1,8 @@
+#!/bin/sh
+# {{ ansible_managed }}
+# Print a one-time link (24 hours) that creates a teacher account.
+set -eu
+cd {{ scriptorium_home }}/src/scriptorium
+path="$(docker compose exec -T app python -m app.cli professor)"
+echo "Through the tunnel: {{ scriptorium_url }}${path}"
+echo "Rehearsal over SSH: http://localhost:{{ scriptorium_port }}${path}"

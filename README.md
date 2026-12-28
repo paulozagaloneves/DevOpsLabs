@@ -11,6 +11,7 @@ anything serious.
 |---|---|---|
 | [`DevOpsLabs/proxmox-vms`](DevOpsLabs/proxmox-vms/README.md) | Terraform (bpg/proxmox), cloud-init | Provisions test VMs (Debian 13, Debian 14, Fedora 45) on the Proxmox node `defiant`. |
 | [`SemaphoreUI`](SemaphoreUI/README.md) | Terraform, Ansible, PostgreSQL | Dedicated VM on the Proxmox node `reliant` running Semaphore UI with a local PostgreSQL database, behind Nginx Proxy Manager. |
+| [`Scriptorium`](Scriptorium/README.md) | Terraform, Ansible, Docker, PostgreSQL | Dedicated VM on the Proxmox node `reliant` running the Scriptorium interactive courses, published through Cloudflare Tunnel. |
 | [`Temperature`](Temperature/) | Grafana | Grafana dashboards for monitoring the server temperatures. |
 
 ### DevOpsLabs/proxmox-vms

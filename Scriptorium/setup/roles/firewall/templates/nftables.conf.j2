@@ -1,0 +1,49 @@
+#!/usr/sbin/nft -f
+# {{ ansible_managed }}
+# No "flush ruleset" here: it would also remove the rules Docker adds.
+{% set wan = ansible_facts['default_ipv4']['interface'] %}
+
+table inet scriptorium
+delete table inet scriptorium
+
+table inet scriptorium {
+  set private {
+    type ipv4_addr
+    flags interval
+    elements = { 10.0.0.0/8, 100.64.0.0/10, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16 }
+  }
+
+  chain input {
+    type filter hook input priority filter; policy drop;
+
+    ct state established,related accept
+    ct state invalid drop
+    iif "lo" accept
+    iifname "{{ wan }}" ip protocol icmp accept
+    iifname "{{ wan }}" ip saddr {{ scriptorium_ssh_allowed_cidr }} tcp dport 22 accept
+  }
+
+  # Containers. The published port is translated before this hook, hence "ct original".
+  chain forward {
+    type filter hook forward priority filter - 10; policy accept;
+
+    ct state established,related accept
+    iifname "{{ wan }}" ip saddr {{ scriptorium_tunnel_ip }} ct original proto-dst {{ scriptorium_port }} accept
+    iifname "{{ wan }}" drop
+    oifname "{{ wan }}" meta nfproto ipv6 drop
+    oifname "{{ wan }}" ip daddr { {{ scriptorium_dns_servers | join(', ') }} } meta l4proto { tcp, udp } th dport 53 accept
+    oifname "{{ wan }}" ip daddr @private drop
+  }
+
+  # The VM itself: the Internet and the DNS server, but not the rest of the LAN.
+  chain output {
+    type filter hook output priority filter; policy accept;
+
+    ct state established,related accept
+    # Sessions opened before the first load are unknown to conntrack: without this, Ansible is cut off.
+    ip daddr {{ scriptorium_ssh_allowed_cidr }} tcp sport 22 accept
+    oifname "{{ wan }}" meta nfproto ipv6 drop
+    oifname "{{ wan }}" ip daddr { {{ scriptorium_dns_servers | join(', ') }} } meta l4proto { tcp, udp } th dport 53 accept
+    oifname "{{ wan }}" ip daddr @private drop
+  }
+}

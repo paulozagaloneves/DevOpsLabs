@@ -1,0 +1,16 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# Replace the whole database with a backup: scriptorium-restore FILE [--yes]
+set -euo pipefail
+file="$(realpath -e "${1:?Usage: scriptorium-restore FILE [--yes]}")"
+cd {{ scriptorium_home }}/src/scriptorium
+docker compose exec -T bd pg_restore --list < "$file" > /dev/null
+if [[ "${2:-}" != "--yes" ]]; then
+  read -r -p "Replace every account and all progress with $file? [y/N] " answer
+  [[ "$answer" =~ ^[Yy]$ ]] || exit 1
+fi
+echo "Current data saved in: $(scriptorium-backup)"
+docker compose stop web app
+trap 'docker compose up -d --wait' EXIT
+docker compose exec -T bd pg_restore -U scriptorium -d scriptorium --clean --if-exists --single-transaction --exit-on-error < "$file"
+echo "Restored: $file"

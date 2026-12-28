@@ -1,0 +1,40 @@
+---
+- name: Install base packages
+  ansible.builtin.apt:
+    name: [ca-certificates, rsync, unattended-upgrades]
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Enable automatic security updates
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/52scriptorium
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+      Unattended-Upgrade::Origins-Pattern { "origin=Docker,label=Docker CE"; };
+      Unattended-Upgrade::Automatic-Reboot "true";
+      Unattended-Upgrade::Automatic-Reboot-Time "04:30";
+    mode: "0644"
+
+# The firewall blocks the LAN by IPv4 address. LAN hosts also have public IPv6 addresses,
+# so IPv6 is turned off on this VM. The tunnel reaches it over IPv4.
+- name: Disable IPv6
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/90-scriptorium.conf
+    content: |
+      net.ipv6.conf.all.disable_ipv6 = 1
+      net.ipv6.conf.default.disable_ipv6 = 1
+      net.ipv6.conf.lo.disable_ipv6 = 0
+    mode: "0644"
+  notify: Apply sysctl
+
+- name: Refuse SSH passwords and root logins
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/10-scriptorium.conf
+    content: |
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin no
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Reload ssh

@@ -1,0 +1,14 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# Dump the database, check the file, then delete copies older than {{ scriptorium_backup_days }} days.
+set -euo pipefail
+umask 077
+cd {{ scriptorium_home }}/src/scriptorium
+dir={{ scriptorium_backup_dir }}
+file="$dir/scriptorium-$(date +%Y%m%d-%H%M%S).dump"
+trap 'rm -f "$file.part"' EXIT
+docker compose exec -T bd pg_dump -U scriptorium -Fc scriptorium > "$file.part"
+docker compose exec -T bd pg_restore --list < "$file.part" | grep -q 'TABLE DATA public utilizadores'
+mv "$file.part" "$file"
+find "$dir" -name 'scriptorium-*.dump' -mtime +{{ scriptorium_backup_days - 1 }} -delete
+echo "$file"
