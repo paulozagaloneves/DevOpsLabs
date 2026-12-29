@@ -1,0 +1,19 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# Archive the current Terraform states, check them, then delete archives older than {{ backup_days }} days.
+set -euo pipefail
+umask 077
+# shellcheck disable=SC1091
+. /etc/default/rustfs
+export RC_HOST_local="http://$RUSTFS_ACCESS_KEY:$RUSTFS_SECRET_KEY@127.0.0.1:{{ rustfs_api_port }}"
+dir={{ backup_dir }}
+file="$dir/{{ state_bucket_name }}-$(date +%Y%m%d-%H%M%S).tar.gz"
+work="$(mktemp -d)"
+trap 'rm -rf "$work" "$file.part"' EXIT
+mkdir "$work/{{ state_bucket_name }}"
+rc mirror --exclude '*.tflock' "local/{{ state_bucket_name }}/" "$work/{{ state_bucket_name }}/" >&2
+find "$work" -name '*.tfstate' -exec jq -e .lineage {} + > /dev/null
+tar -C "$work" -czf "$file.part" {{ state_bucket_name }}
+mv "$file.part" "$file"
+find "$dir" -name '{{ state_bucket_name }}-*.tar.gz' -mtime +{{ backup_days - 1 }} -delete
+echo "$file"

@@ -1,0 +1,16 @@
+---
+- name: Download the package
+  ansible.builtin.get_url:
+    url: "{{ item.url }}"
+    dest: "/var/tmp/{{ item.name }}_{{ item.version }}.deb"
+    checksum: "sha256:{{ item.sha256 }}"
+    mode: "0644"
+
+- name: Install the package
+  ansible.builtin.apt:
+    deb: "/var/tmp/{{ item.name }}_{{ item.version }}.deb"
+
+- name: Remove the downloaded file
+  ansible.builtin.file:
+    path: "/var/tmp/{{ item.name }}_{{ item.version }}.deb"
+    state: absent

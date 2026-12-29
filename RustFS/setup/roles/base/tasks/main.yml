@@ -1,0 +1,27 @@
+---
+- name: Install base packages
+  ansible.builtin.apt:
+    name: [ca-certificates, jq, unattended-upgrades]
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Enable automatic security updates
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/52memory-alpha
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+      Unattended-Upgrade::Automatic-Reboot "true";
+      Unattended-Upgrade::Automatic-Reboot-Time "04:30";
+    mode: "0644"
+
+- name: Refuse SSH passwords and root logins
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/10-memory-alpha.conf
+    content: |
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin no
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Reload ssh

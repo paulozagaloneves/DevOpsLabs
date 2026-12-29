@@ -1,0 +1,6 @@
+---
+# Generate the real file with ../scripts/gen-vault.sh (it encrypts it with ansible-vault).
+# Hexadecimal only: the values are also used inside URLs.
+vault_rustfs_root_password: "change-me"
+vault_rustfs_terraform_secret: "change-me"
+vault_rustfs_semaphore_secret: "change-me"

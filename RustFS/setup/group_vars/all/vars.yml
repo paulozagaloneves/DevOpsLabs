@@ -1,0 +1,35 @@
+---
+# --- RustFS --------------------------------------------------------------------
+# Changing a version means changing its checksum too: it is in the SHA256SUMS file of the release.
+rustfs_version: "1.1.0"            # https://github.com/rustfs/rustfs/releases
+rustfs_sha256: a8a36ec76297b852d129b32558c61209c8beec77ec23e64d59c331b876471e02
+rustfs_cli_version: "0.1.40"       # https://github.com/rustfs/cli/releases
+rustfs_cli_sha256: 040e808172eb873c99529184dbfc4e07bc24ffa426503da4d86799613fbe60b6
+
+rustfs_api_port: 9000              # https://s3.kode.expert
+rustfs_console_port: 9001          # https://s3-console.kode.expert
+rustfs_region: us-east-1
+rustfs_data_dir: /data/rustfs      # the package's systemd unit only allows writes here
+
+# Administrator: for the console and Ansible. Terraform never uses it.
+rustfs_root_user: admin
+rustfs_root_password: "{{ vault_rustfs_root_password }}"
+
+# --- Terraform state -----------------------------------------------------------
+state_bucket_name: terraform-state
+state_bucket_old_version_days: 90
+state_bucket_policy_name: terraform-state-rw
+# Each one can read and write the state bucket, and nothing else.
+state_bucket_users:
+  - name: terraform                # workstation
+    secret: "{{ vault_rustfs_terraform_secret }}"
+  - name: semaphore                # Semaphore UI tasks
+    secret: "{{ vault_rustfs_semaphore_secret }}"
+
+# --- Firewall ------------------------------------------------------------------
+firewall_proxy_ip: 192.168.1.200   # Nginx Proxy Manager: the only host that reaches RustFS
+firewall_ssh_allowed_cidr: 192.168.1.0/24
+
+# --- Backups -------------------------------------------------------------------
+backup_dir: /var/backups/memory-alpha
+backup_days: 30

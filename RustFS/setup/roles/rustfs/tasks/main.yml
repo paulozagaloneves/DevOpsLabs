@@ -1,0 +1,52 @@
+---
+- name: Get the installed package versions
+  ansible.builtin.command: dpkg-query -W -f='${Version}' {{ item }}
+  loop: [rustfs, rustfs-cli]
+  register: rustfs_installed
+  changed_when: false
+  failed_when: false
+
+- name: Install RustFS and its command line client
+  when: not (item.installed.stdout | default('', true)).startswith(item.version)
+  loop:
+    - name: rustfs
+      version: "{{ rustfs_version }}"
+      url: "https://github.com/rustfs/rustfs/releases/download/{{ rustfs_version }}/rustfs-linux-x86_64-gnu-v{{ rustfs_version }}.deb"
+      sha256: "{{ rustfs_sha256 }}"
+      installed: "{{ rustfs_installed.results[0] }}"
+    - name: rustfs-cli
+      version: "{{ rustfs_cli_version }}"
+      url: "https://github.com/rustfs/cli/releases/download/v{{ rustfs_cli_version }}/rustfs-cli_{{ rustfs_cli_version }}_amd64.deb"
+      sha256: "{{ rustfs_cli_sha256 }}"
+      installed: "{{ rustfs_installed.results[1] }}"
+  loop_control:
+    label: "{{ item.name }} {{ item.version }}"
+  ansible.builtin.include_tasks: package.yml
+
+- name: Configure RustFS
+  ansible.builtin.template:
+    src: rustfs.env.j2
+    dest: /etc/default/rustfs
+    owner: root
+    group: rustfs
+    mode: "0640"
+  no_log: true
+  notify: Restart RustFS
+
+- name: Enable and start RustFS
+  ansible.builtin.systemd_service:
+    name: rustfs
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Apply pending restarts
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait until RustFS is ready
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ rustfs_api_port }}/health/ready"
+  register: rustfs_ready
+  until: rustfs_ready.status == 200
+  retries: 30
+  delay: 2

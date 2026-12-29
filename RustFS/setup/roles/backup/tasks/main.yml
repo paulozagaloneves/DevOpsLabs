@@ -1,0 +1,51 @@
+---
+- name: Create the backup folder
+  ansible.builtin.file:
+    path: "{{ backup_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Install the backup command
+  ansible.builtin.template:
+    src: memory-alpha-backup.j2
+    dest: /usr/local/sbin/memory-alpha-backup
+    mode: "0755"
+
+- name: Install the backup units
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.name }}"
+    content: "{{ item.content }}"
+    mode: "0644"
+  loop:
+    - name: memory-alpha-backup.service
+      content: |
+        [Unit]
+        Description=Back up the Terraform state
+        Requires=rustfs.service
+        After=rustfs.service
+
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/sbin/memory-alpha-backup
+    - name: memory-alpha-backup.timer
+      content: |
+        [Unit]
+        Description=Back up the Terraform state every day
+
+        [Timer]
+        OnCalendar=*-*-* 03:30
+        Persistent=true
+
+        [Install]
+        WantedBy=timers.target
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Schedule the backups
+  ansible.builtin.systemd_service:
+    name: memory-alpha-backup.timer
+    enabled: true
+    state: started
+    daemon_reload: true

@@ -1,0 +1,145 @@
+---
+- name: Configure the Terraform state bucket
+  environment:
+    RC_HOST_local: "http://{{ rustfs_root_user }}:{{ rustfs_root_password }}@127.0.0.1:{{ rustfs_api_port }}"
+  vars:
+    state_bucket_lifecycle:
+      rules:
+        - id: expire-old-versions
+          status: Enabled
+          expiration: {}
+          noncurrentVersionExpiration:
+            noncurrentDays: "{{ state_bucket_old_version_days | int }}"
+          # Every lock leaves a delete marker behind when it is released
+          expiredObjectDeleteMarker: true
+    state_bucket_policy:
+      Version: "2012-10-17"
+      Statement:
+        - Effect: Allow
+          Action: ["s3:GetBucketLocation", "s3:ListBucket"]
+          Resource: ["arn:aws:s3:::{{ state_bucket_name }}"]
+        - Effect: Allow
+          Action: ["s3:DeleteObject", "s3:GetObject", "s3:PutObject"]
+          Resource: ["arn:aws:s3:::{{ state_bucket_name }}/*"]
+  block:
+    # --- Bucket ----------------------------------------------------------------
+    - name: Look for the bucket
+      ansible.builtin.command: rc version info local/{{ state_bucket_name }}
+      register: state_bucket_version
+      changed_when: false
+      failed_when: false
+
+    - name: Create the bucket
+      ansible.builtin.command: rc bucket create --ignore-existing local/{{ state_bucket_name }}
+      when: state_bucket_version.rc != 0
+      changed_when: true
+
+    - name: Keep every version of the state
+      ansible.builtin.command: rc version enable local/{{ state_bucket_name }}
+      when: "'Versioning: Enabled' not in state_bucket_version.stdout"
+      changed_when: true
+
+    - name: Read the lifecycle rules
+      ansible.builtin.command: rc ilm rule export local/{{ state_bucket_name }}
+      register: state_bucket_rules
+      changed_when: false
+      failed_when: false
+
+    - name: Expire old versions
+      ansible.builtin.shell:
+        cmd: |
+          set -eu
+          file="$(mktemp)"
+          trap 'rm -f "$file"' EXIT
+          cat > "$file"
+          rc ilm rule import local/{{ state_bucket_name }} "$file"
+        stdin: "{{ state_bucket_lifecycle | to_json }}"
+      when: >-
+        state_bucket_rules.rc != 0
+        or (state_bucket_rules.stdout | from_json).rules != state_bucket_lifecycle.rules
+      changed_when: true
+
+    # --- Access ----------------------------------------------------------------
+    - name: Read the access policy
+      ansible.builtin.command: rc admin policy info local/ {{ state_bucket_policy_name }} --json
+      register: state_bucket_current_policy
+      changed_when: false
+      failed_when: false
+
+    - name: Write the access policy
+      ansible.builtin.shell:
+        cmd: |
+          set -eu
+          file="$(mktemp)"
+          trap 'rm -f "$file"' EXIT
+          cat > "$file"
+          rc admin policy create local/ {{ state_bucket_policy_name }} "$file"
+        stdin: "{{ state_bucket_policy | to_json }}"
+      # The server may return the actions in another order
+      when: >-
+        state_bucket_current_policy.rc != 0
+        or ((state_bucket_current_policy.stdout | from_json).policy.policy.Statement | map(attribute='Action') | map('sort') | list)
+           != (state_bucket_policy.Statement | map(attribute='Action') | list)
+        or ((state_bucket_current_policy.stdout | from_json).policy.policy.Statement | map(attribute='Resource') | list)
+           != (state_bucket_policy.Statement | map(attribute='Resource') | list)
+      changed_when: true
+
+    # RustFS remembers a failed login for about 35 seconds, even if the user is created meanwhile.
+    # So look the user up first, and only try to log in as one that exists.
+    - name: Look for the users
+      ansible.builtin.command: rc admin user info local/ {{ item.name }}
+      loop: "{{ state_bucket_users }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: state_bucket_user_info
+      changed_when: false
+      failed_when: false
+      no_log: true
+
+    - name: Check that the existing users can open the bucket
+      ansible.builtin.command: rc ls user/{{ state_bucket_name }}
+      environment:
+        RC_HOST_user: "http://{{ item.item.name }}:{{ item.item.secret }}@127.0.0.1:{{ rustfs_api_port }}"
+      loop: "{{ state_bucket_user_info.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"
+      when: item.rc == 0
+      register: state_bucket_user_access
+      changed_when: false
+      failed_when: false
+      no_log: true
+
+    # Creating a user that exists sets its secret, so changing it in the vault is enough to rotate it
+    - name: Create the users
+      ansible.builtin.command: rc admin user add local/ {{ item.0.name }} --secret-from-env RUSTFS_USER_SECRET
+      environment:
+        RUSTFS_USER_SECRET: "{{ item.0.secret }}"
+      loop: "{{ state_bucket_users | zip(state_bucket_user_access.results) | list }}"
+      loop_control:
+        label: "{{ item.0.name }}"
+      when: item.1.rc | default(1) != 0
+      changed_when: true
+      no_log: true
+
+    - name: Attach the access policy
+      ansible.builtin.command: rc admin policy attach local/ {{ state_bucket_policy_name }} --user {{ item.0.name }}
+      loop: "{{ state_bucket_users | zip(state_bucket_user_access.results) | list }}"
+      loop_control:
+        label: "{{ item.0.name }}"
+      when: item.1.rc | default(1) != 0
+      changed_when: true
+      no_log: true
+
+    - name: Confirm that each user can open the bucket
+      ansible.builtin.command: rc ls user/{{ state_bucket_name }}
+      environment:
+        RC_HOST_user: "http://{{ item.name }}:{{ item.secret }}@127.0.0.1:{{ rustfs_api_port }}"
+      loop: "{{ state_bucket_users }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: state_bucket_confirmed
+      until: state_bucket_confirmed.rc == 0
+      retries: 12
+      delay: 5
+      changed_when: false
+      no_log: true

@@ -1,0 +1,18 @@
+---
+- name: Set up RustFS
+  hosts: rustfs_servers
+  become: true
+
+  pre_tasks:
+    - name: Wait for cloud-init to finish
+      ansible.builtin.command: cloud-init status --wait
+      register: rustfs_cloud_init
+      changed_when: false
+      failed_when: rustfs_cloud_init.rc == 1
+
+  roles:
+    - role: base
+    - role: firewall
+    - role: rustfs
+    - role: state_bucket
+    - role: backup
