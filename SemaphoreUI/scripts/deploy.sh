@@ -25,6 +25,8 @@ if ! $SETUP_ONLY; then
 
   log "Provisioning VM with Terraform"
   cd "$ROOT/provisioning"
+  # Credentials for the state bucket on memory-alpha, unless they are already in the environment
+  [[ -n "${AWS_ACCESS_KEY_ID:-}" ]] || export AWS_PROFILE="${AWS_PROFILE:-memory-alpha}"
   terraform init -input=false
   terraform plan -input=false -out=tfplan
   read -r -p "Apply this plan? [y/N] " answer
